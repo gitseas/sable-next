@@ -140,7 +140,10 @@ export function messageActionPolicy({
     forward: hasRoomEvent && item.forwardable,
     download: media !== null,
     stealEmotes: stealCount > 0,
-    editHistory: hasRoomEvent && item.content.kind === 'message' && item.content.edited,
+    editHistory:
+      hasRoomEvent &&
+      ((item.content.kind === 'message' && item.content.edited) ||
+        item.content.kind === 'redacted'),
     viewSource: hasRoomEvent,
     viewRedacted: hasRoomEvent && redacted && canViewRedacted,
     removeRedactionReason:

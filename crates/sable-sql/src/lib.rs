@@ -12,7 +12,7 @@ use rusqlite::types::{Value as SqliteValue, ValueRef};
 use rusqlite::{Connection, params_from_iter};
 
 #[cfg(feature = "engine")]
-const SCHEMA: i64 = 2;
+const SCHEMA: i64 = 3;
 #[cfg(feature = "engine")]
 /// The page cache the index may use, as the memory budget it reports.
 const CACHE_KIB: i64 = 64 * 1024;
@@ -268,7 +268,7 @@ impl OpenError {
 /// Fails when the file is not a search database, or one of another version.
 pub fn prepare(connection: &Connection, write_ahead_log: bool) -> Result<(), OpenError> {
     let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version != 0 && version != SCHEMA {
+    if version != 0 && version != 2 && version != SCHEMA {
         return Err(OpenError::Schema(version));
     }
     if version == 0 {
@@ -280,9 +280,14 @@ pub fn prepare(connection: &Connection, write_ahead_log: bool) -> Result<(), Ope
     }
     connection.pragma_update(None, "synchronous", "NORMAL")?;
     connection.pragma_update(None, "cache_size", -CACHE_KIB)?;
+    connection.pragma_update(None, "foreign_keys", "ON")?;
     if version == 0 {
         connection.execute_batch(&format!(
-            "BEGIN; {SCHEMA_SQL} PRAGMA user_version = {SCHEMA}; COMMIT;"
+            "BEGIN; {SCHEMA_SQL} {ARCHIVE_SCHEMA_SQL} PRAGMA user_version = {SCHEMA}; COMMIT;"
+        ))?;
+    } else if version == 2 {
+        connection.execute_batch(&format!(
+            "BEGIN; {ARCHIVE_SCHEMA_SQL} PRAGMA user_version = {SCHEMA}; COMMIT;"
         ))?;
     }
     Ok(())
@@ -350,6 +355,46 @@ const SCHEMA_SQL: &str =
                  CREATE VIRTUAL TABLE fts_vocab USING fts5vocab(fts, row);
                  CREATE TRIGGER doc_deleted AFTER DELETE ON doc
                      BEGIN DELETE FROM fts WHERE rowid = old.id; END;";
+
+/// Client-only message retention. These rows are deliberately independent of
+/// the search documents and their redaction cleanup and disk-budget eviction.
+#[cfg(feature = "engine")]
+const ARCHIVE_SCHEMA_SQL: &str = "CREATE TABLE messages (
+                     event_id TEXT NOT NULL,
+                     room_id TEXT NOT NULL,
+                     sender TEXT NOT NULL,
+                     origin_server_ts INTEGER NOT NULL,
+                     msgtype TEXT NOT NULL,
+                     original_body TEXT NOT NULL,
+                     original_formatted_body TEXT,
+                     raw_content_json TEXT NOT NULL,
+                     is_deleted INTEGER NOT NULL DEFAULT 0,
+                     deleted_by TEXT,
+                     deleted_at INTEGER,
+                     PRIMARY KEY (room_id, event_id)
+                 );
+                 CREATE INDEX messages_by_room ON messages (room_id, origin_server_ts, event_id);
+                 CREATE TABLE message_edits (
+                     edit_event_id TEXT NOT NULL,
+                     target_event_id TEXT NOT NULL,
+                     room_id TEXT NOT NULL,
+                     editor TEXT NOT NULL,
+                     origin_server_ts INTEGER NOT NULL,
+                     body TEXT NOT NULL,
+                     formatted_body TEXT,
+                     raw_content_json TEXT NOT NULL,
+                     PRIMARY KEY (room_id, edit_event_id),
+                     FOREIGN KEY (room_id, target_event_id)
+                         REFERENCES messages(room_id, event_id) ON DELETE CASCADE
+                 );
+                 CREATE INDEX message_edits_by_target
+                     ON message_edits (room_id, target_event_id, origin_server_ts, edit_event_id);
+                 CREATE TABLE message_archive_ingest (
+                     room_id TEXT NOT NULL,
+                     event_id TEXT NOT NULL,
+                     state INTEGER NOT NULL,
+                     PRIMARY KEY (room_id, event_id)
+                 ) WITHOUT ROWID;";
 
 #[cfg(all(test, feature = "engine"))]
 mod tests {
@@ -433,6 +478,45 @@ mod tests {
         )
         .unwrap();
         assert_eq!(kept[0], [vec![Value::Integer(1)]]);
+    }
+
+    #[test]
+    fn schema_two_gains_the_archive_without_losing_existing_data() {
+        let connection = Connection::open_in_memory().unwrap();
+        prepare(&connection, false).unwrap();
+        connection
+            .execute_batch(
+                "PRAGMA foreign_keys = OFF;
+             DROP TABLE message_edits;
+             DROP TABLE messages;
+             DROP TABLE message_archive_ingest;
+             INSERT INTO meta (key, value) VALUES ('kept', x'01');
+             PRAGMA user_version = 2;",
+            )
+            .unwrap();
+
+        prepare(&connection, false).unwrap();
+
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA);
+        let kept: Vec<u8> = connection
+            .query_row("SELECT value FROM meta WHERE key = 'kept'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(kept, [1]);
+        for table in ["messages", "message_edits", "message_archive_ingest"] {
+            let found: i64 = connection
+                .query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                    [table],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(found, 1, "missing {table}");
+        }
     }
 
     #[test]

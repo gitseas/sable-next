@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ReplyView } from '#src/generated/protocol';
+  import type { ArchivedMessageView, ReplyView } from '#src/generated/protocol';
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
   import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
 
@@ -18,6 +18,7 @@
   import MessageBody from '../messages/MessageBody.svelte';
   import MessageReactions from '../messages/MessageReactions.svelte';
   import MessageActions from '../messages/MessageActions.svelte';
+  import ArchivedRedaction from '../messages/ArchivedRedaction.svelte';
   import RevealedRedaction from '../messages/RevealedRedaction.svelte';
   import { revealState } from '../messages/revealed-redactions.svelte.js';
 
@@ -87,6 +88,7 @@
   const onRetrySend = $derived(room.callbacks.onRetrySend);
   const onCancelSend = $derived(room.callbacks.onCancelSend);
   const reveal = $derived(revealState(roomId, item.event_id));
+  let retainedArchive = $state<ArchivedMessageView | null>(null);
   const named = $derived(layout === 'compact' || !collapsed);
   const ownBubble = $derived(layout === 'bubble' && item.is_own && alignOwn);
 
@@ -538,13 +540,22 @@
             style:--receipt-reserve={inlineReceipts ? `${String(receiptWidth)}px` : undefined}
             {@attach inlineReceipts ? receiptReserve : undefined}
           >
-            <MessageBody
+            <ArchivedRedaction
               {item}
+              {roomId}
+              bind:archived={retainedArchive}
               {canRedactOthers}
               redactionReason={item.event_id ? events?.redactionReason(item.event_id) : null}
               redactedBy={events?.redactor(item) ?? item.content.redacted_by ?? null}
+              senderTimezone={row.senderTimezone}
+              {members}
+              {encrypted}
+              {onMatrixLink}
+              {onOpenMedia}
+              {onSenderProfile}
+              onEditHistory={row.actions.onEditHistory}
             />
-            {#if row.actions.onViewRedacted}
+            {#if row.actions.onViewRedacted && retainedArchive === null}
               <RevealedRedaction
                 {item}
                 {reveal}

@@ -279,6 +279,17 @@ export const settingsPanels: Record<string, SettingsPanelDefinition[]> = {
       ]),
     },
     {
+      id: 'message-archive',
+      section: 'local-archive',
+      targets: targets([
+        [
+          'clear-message-archive',
+          'settings.clearMessageArchive',
+          'settings.clearMessageArchiveHint',
+        ],
+      ]),
+    },
+    {
       id: 'media-preview-privacy',
       section: 'blurring',
       start: true,

@@ -486,6 +486,8 @@ const SETTINGS = {
   sendTypingNotifications: toggle(true, { account: true, perAccount: true }),
   sendReadReceipts: toggle(true, { account: true, perAccount: true }),
   sendPresence: toggle(true, { account: true, perAccount: true }),
+  retainDeletedMessages: toggle(false, { device: true, perAccount: true }),
+  recordMessageEditHistory: toggle(false, { device: true, perAccount: true }),
   blurMedia: toggle(false, { account: true }),
   blurAvatars: toggle(false, { account: true }),
   blurEmotes: toggle(false, { account: true }),

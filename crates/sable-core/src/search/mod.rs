@@ -38,7 +38,6 @@ use self::document::{indexable_body, replacement_of};
 pub(crate) use self::index::{ContextLine, Hit, MessageIndex};
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use self::store::DIRECTORY;
-#[cfg(not(target_family = "wasm"))]
 pub(crate) use self::store::Store;
 pub(crate) use self::store::expands;
 #[cfg(target_family = "wasm")]

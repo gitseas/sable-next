@@ -16,7 +16,7 @@ pub(crate) use self::query::expands;
 pub(super) use self::tx::RoomTx;
 use super::document::Document;
 use super::exec::Exec;
-pub(super) use super::exec::{Result, SqlError};
+pub(crate) use super::exec::{Result, SqlError};
 
 #[cfg(not(target_family = "wasm"))]
 pub(crate) const DIRECTORY: &str = "search";
@@ -138,7 +138,7 @@ impl Store {
         clippy::expect_used,
         reason = "an empty in-memory database always opens"
     )]
-    pub(super) fn memory() -> Self {
+    pub(crate) fn memory() -> Self {
         let connection =
             open_connection(&Location::Memory, None).expect("an in-memory database opens");
         Self::from_exec(Exec::Native(Arc::new(parking_lot::Mutex::new(Some(
@@ -147,7 +147,7 @@ impl Store {
     }
 
     #[cfg(target_family = "wasm")]
-    pub(super) fn memory() -> Self {
+    pub(crate) fn memory() -> Self {
         Self::from_exec(Exec::Web(None))
     }
 
@@ -228,11 +228,11 @@ impl Store {
         self.exec.ready()
     }
 
-    pub(super) async fn run(&self, statements: Vec<Statement>) -> Result<Vec<Rows>> {
+    pub(crate) async fn run(&self, statements: Vec<Statement>) -> Result<Vec<Rows>> {
         self.exec.batch(statements).await
     }
 
-    pub(super) async fn rows(&self, statement: Statement) -> Result<Rows> {
+    pub(crate) async fn rows(&self, statement: Statement) -> Result<Rows> {
         Ok(self.run(vec![statement]).await?.pop().unwrap_or_default())
     }
 

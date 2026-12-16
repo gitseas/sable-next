@@ -856,6 +856,11 @@ impl SignedIn {
                 content: Box::new(content),
             });
         }
+        if let Some(archived) = self.archived_message(room_id, event_id).await {
+            return Ok(UnredactedEventView::Content {
+                content: archived.content,
+            });
+        }
         let client = self.client();
         if !unredacted_events_supported(
             &client
@@ -1053,25 +1058,46 @@ impl SignedIn {
         room_id: &OwnedRoomId,
         event_id: &OwnedEventId,
     ) -> Result<Vec<EditVersionView>, RpcError> {
-        let (event, replacements) = self
+        let mut versions = self.archived_edit_history(room_id, event_id).await;
+        let found = self
             .room(room_id)?
             .load_or_fetch_event_with_relations(
                 event_id,
                 Some(vec![RelationType::Replacement]),
                 None,
             )
-            .await
-            .or_failed(self.core(), "edit_history")?;
+            .await;
+        let (event, replacements) = match found {
+            Ok(found) => found,
+            Err(_) if !versions.is_empty() => return Ok(versions),
+            Err(error) => return Err(error).or_failed(self.core(), "edit_history"),
+        };
 
         let mut edits: Vec<EditVersionView> = valid_replacements(&event, &replacements)
             .filter_map(|replacement| edit_version(replacement, true))
             .collect();
-        edits.sort_by_key(|version| version.timestamp);
-
-        Ok(edit_version(&event, false)
-            .into_iter()
-            .chain(edits)
-            .collect())
+        edits.extend(edit_version(&event, false));
+        for version in edits {
+            if !versions
+                .iter()
+                .any(|saved| saved.event_id == version.event_id)
+            {
+                versions.push(version);
+            }
+        }
+        versions.sort_by(|left, right| {
+            (
+                left.event_id != event_id.as_str(),
+                left.timestamp,
+                &left.event_id,
+            )
+                .cmp(&(
+                    right.event_id != event_id.as_str(),
+                    right.timestamp,
+                    &right.event_id,
+                ))
+        });
+        Ok(versions)
     }
 
     pub(crate) async fn watch_pinned(&self, room_id: &OwnedRoomId) {
@@ -1242,7 +1268,7 @@ pub(crate) fn latest_valid_replacement<'a>(
     })
 }
 
-fn edit_version(event: &TimelineEvent, replacement: bool) -> Option<EditVersionView> {
+pub(crate) fn edit_version(event: &TimelineEvent, replacement: bool) -> Option<EditVersionView> {
     if event.kind.is_utd() {
         return None;
     }

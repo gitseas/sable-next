@@ -2215,6 +2215,17 @@ pub struct EditVersionView {
     pub html: String,
 }
 
+/// The latest locally retained version of a deleted message and who deleted it.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "typegen", derive(specta::Type))]
+pub struct ArchivedMessageView {
+    #[cfg_attr(feature = "typegen", specta(type = TimelineItemContentView))]
+    pub content: Box<TimelineItemContentView>,
+    pub deleted_by: Option<String>,
+    #[cfg_attr(feature = "typegen", specta(type = Option<specta_typescript::Number>))]
+    pub deleted_at: Option<u64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "typegen", derive(specta::Type))]
 pub struct ThreadReplyView {

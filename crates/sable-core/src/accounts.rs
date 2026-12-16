@@ -1530,6 +1530,7 @@ impl Core {
         signed_in.watch_timeline_gaps();
         signed_in.watch_nicknames();
         signed_in.watch_redactions();
+        signed_in.watch_message_archive();
         let repair_client = client.clone();
         signed_in.track_session_task(
             spawn(async move {

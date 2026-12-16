@@ -1351,6 +1351,16 @@
           "type": "boolean",
           "default": true
         },
+        "retainDeletedMessages": {
+          "title": "Retain deleted messages locally",
+          "type": "boolean",
+          "default": false
+        },
+        "recordMessageEditHistory": {
+          "title": "Record message edit history locally",
+          "type": "boolean",
+          "default": false
+        },
         "blurMedia": {
           "title": "Blur media until hovered",
           "type": "boolean",
@@ -3089,6 +3099,16 @@
           "title": "Online status",
           "type": "boolean",
           "default": true
+        },
+        "retainDeletedMessages": {
+          "title": "Retain deleted messages locally",
+          "type": "boolean",
+          "default": false
+        },
+        "recordMessageEditHistory": {
+          "title": "Record message edit history locally",
+          "type": "boolean",
+          "default": false
         },
         "blurMedia": {
           "title": "Blur media until hovered",

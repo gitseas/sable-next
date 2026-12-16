@@ -6,6 +6,7 @@ import FilmStripIcon from 'phosphor-svelte/lib/FilmStripIcon';
 import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import PulseIcon from 'phosphor-svelte/lib/PulseIcon';
+import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import UserCircleIcon from 'phosphor-svelte/lib/UserCircleIcon';
 import { syncTelemetryConsent } from '#lib/platform/telemetry.js';
@@ -52,6 +53,7 @@ export const privacyCategory: SettingsCategory = {
   sections: [
     { id: 'activity', name: 'settings.groups.activity' },
     { id: 'online-status', name: 'settings.groups.presenceSharing' },
+    { id: 'local-archive', name: 'settings.groups.localArchive' },
     { id: 'blurring', name: 'settings.groups.blurring' },
     { id: 'network', name: 'settings.groups.network' },
     { id: 'diagnostics', name: 'settings.groups.diagnostics' },
@@ -82,6 +84,22 @@ export const privacyCategory: SettingsCategory = {
       name: 'settings.sendPresence',
       terms: ['settings.terms.sendPresence'],
       description: 'settings.sendPresenceHint',
+      type: 'boolean',
+    },
+    {
+      key: 'retainDeletedMessages',
+      section: 'local-archive',
+      icon: EyeIcon,
+      name: 'settings.retainDeletedMessages',
+      description: 'settings.retainDeletedMessagesHint',
+      type: 'boolean',
+    },
+    {
+      key: 'recordMessageEditHistory',
+      section: 'local-archive',
+      icon: PencilSimpleIcon,
+      name: 'settings.recordMessageEditHistory',
+      description: 'settings.recordMessageEditHistoryHint',
       type: 'boolean',
     },
     {

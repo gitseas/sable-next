@@ -115,6 +115,7 @@ test('deleted content can be re-read only from a redacted server event', () => {
 
   expect(policy({ content: redacted }, false, true).viewRedacted).toBe(true);
   expect(policy({ content: redacted }, false, false).viewRedacted).toBe(false);
+  expect(policy({ content: redacted }).editHistory).toBe(true);
   expect(policy({}, false, true).viewRedacted).toBe(false);
   expect(
     policy({ content: redacted, event_id: null, transaction_id: 'local' }, false, true).viewRedacted

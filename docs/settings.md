@@ -182,6 +182,8 @@ accepts the same settings except those marked deployment only.
 - `sendTypingNotifications` (Send typing notifications): `true` or `false`. Default `true`.
 - `sendReadReceipts` (Read receipts): `true` or `false`. Default `true`.
 - `sendPresence` (Online status): `true` or `false`. Default `true`.
+- `retainDeletedMessages` (Retain deleted messages locally): `true` or `false`. Default `false`. Deployment only.
+- `recordMessageEditHistory` (Record message edit history locally): `true` or `false`. Default `false`. Deployment only.
 - `blurMedia` (Blur media until hovered): `true` or `false`. Default `false`.
 - `blurAvatars` (Blur profile pictures until hovered): `true` or `false`. Default `false`.
 - `blurEmotes` (Blur emotes until hovered): `true` or `false`. Default `false`.

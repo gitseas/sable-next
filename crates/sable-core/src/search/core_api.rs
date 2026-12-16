@@ -383,21 +383,27 @@ impl SignedIn {
         let rules = room.clone_info().room_version_rules_or_default().redaction;
 
         loop {
+            let (fresh, bans, detached) = {
+                let session_state = self.state();
+                let index = session_state.search_index.lock().await;
+                let total = events.len();
+                let fresh = index.unclassified(&room_id, events).await;
+                let bans = ban::bans_in(&fresh);
+                let detached = if total > 0 && fresh.len() == total {
+                    let anchor = index.newest_event_in(&room_id).await;
+                    anchor.zip(
+                        fresh
+                            .first()
+                            .and_then(|event| event.event_id().map(ToOwned::to_owned)),
+                    )
+                } else {
+                    None
+                };
+                (fresh, bans, detached)
+            };
+            self.archive_room_events(room, &fresh).await;
             let session_state = self.state();
             let index = session_state.search_index.lock().await;
-            let total = events.len();
-            let fresh = index.unclassified(&room_id, events).await;
-            let bans = ban::bans_in(&fresh);
-            let detached = if total > 0 && fresh.len() == total {
-                let anchor = index.newest_event_in(&room_id).await;
-                anchor.zip(
-                    fresh
-                        .first()
-                        .and_then(|event| event.event_id().map(ToOwned::to_owned)),
-                )
-            } else {
-                None
-            };
             index.ingest(&room_id, fresh, &cache, &rules).await;
             drop(index);
             if let Some((anchor, until)) = detached {
