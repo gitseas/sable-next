@@ -24,7 +24,7 @@ env:
   CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO: packed
   CARGO_TERM_COLOR: always
   FORGEJO_URL: https://git.sable.moe
-  FORGEJO_REPOSITORY: SableClient/sable-next
+  FORGEJO_REPOSITORY: gitseas/sable-next
   FORGEJO_TOKEN: ${{ secrets.FORGEJO_RELEASE_TOKEN }}
 jobs:
   setup-release:

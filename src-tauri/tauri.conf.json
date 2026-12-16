@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Sable",
-  "version": "26.12.3",
-  "identifier": "moe.sable.next",
+  "productName": "Spyble",
+  "version": "0.1.0",
+  "identifier": "com.github.gitseas.spyble",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3000",
