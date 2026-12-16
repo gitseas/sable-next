@@ -1,4 +1,4 @@
-# Sable agent notes
+# Spyble agent notes
 
 ## Architecture
 

@@ -1,6 +1,16 @@
-# Sable Changelog
+# Spyble Changelog
 
-## 26.12.3 (2026-12-05)
+## 0.1.0 (2026-12-16)
+
+### Features
+
+* Fork of Sable with local message archive feature
+* Add opt-in local retention of deleted messages and complete edit history. Enable **Retain deleted messages locally** and **Record message edit history locally** under Settings → Privacy → Local message archive. Deleted messages display the latest retained revision with a muted deletion badge. Click `(edited)` to view the Original plus every retained revision chronologically, merged with server-provided revisions. Data is stored locally in your encrypted SQLite database and is never synced to other devices or the server. A confirmed **Clear local message archive** action removes retained content; content-free replay markers are retained so the archive is not repopulated from local cache after restart.
+
+### Fixes
+
+* The rpm package now builds on systems with rpmbuild installed.
+* Local message archive does not ingest events when both archive features are disabled.
 
 ### Features
 

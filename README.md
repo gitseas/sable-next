@@ -202,7 +202,25 @@ iOS builds are unsigned IPAs distributed through [AltStore Classic](https://alts
 
 Both configs come from the `obtainium` and `altstore` jobs in [`tauri-build.yml`](.forgejo/workflows/tauri-build.yml).
 
-## Other Releases
+## Features
+
+### Local Message Archive (Opt-in)
+
+Sable can locally retain deleted message content and complete edit history on your device. This is **disabled by default** and must be explicitly enabled per-account/per-device.
+
+Enable under **Settings → Privacy → Local message archive**:
+
+- **Retain deleted messages locally** — Keeps decrypted message content after a sender deletes it, showing it with a muted deletion badge.
+- **Record message edit history locally** — Preserves the original and every edit received by this device for the version history dialog.
+
+When enabled, Sable archives the original plaintext immediately after decryption, so later redactions, edits, or app restarts never lose the original content. Deleted messages display the latest retained revision with a muted deletion badge. The `(edited)` button opens a chronological history showing **Original** and every retained revision, merged with any server-provided revisions.
+
+Archive data is stored in your encrypted local SQLite database (SQLCipher on desktop, OPFS on web) and is **never synced to other devices or the server**. Only an explicit **Clear local message archive** action (with confirmation) removes retained content; content-free replay markers are retained so the archive is not repopulated from local cache after restart.
+
+### End-to-end Encryption
+
+Sable uses Matrix's end-to-end encryption by default. All messages in encrypted rooms are encrypted on your device before being sent, and only the recipients can decrypt them. Sable supports cross-signing, verification, and key backup.
+
 <a href="https://git.sable.moe/SableClient/sable-next/releases/latest"><img alt="Latest Releases" src="https://img.shields.io/badge/Download-181717?style=for-the-badge&logo=forgejo"></a>
 &nbsp;
 <a href="https://git.sable.moe/SableClient/sable-next/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download_APK-6B7280?style=for-the-badge&logo=android&logoColor=white"></a>

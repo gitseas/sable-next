@@ -1,6 +1,6 @@
 extends: file:./electron-builder.yml
-appId: moe.sable.client
-productName: Sable
+appId: com.github.gitseas.spyble
+productName: Spyble
 protocols:
   - name: Sable
     schemes:
