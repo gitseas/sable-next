@@ -503,6 +503,8 @@ const SETTINGS = {
   streamerMuteSounds: toggle(true, { device: true }),
   appLock: toggle(false, { device: true }),
   appLockGrace: choice<AppLockGrace>(APP_LOCK_GRACE, 'immediate', { device: true }),
+  retainDeletedMessages: toggle(false, { device: true, perAccount: true }),
+  recordMessageEditHistory: toggle(false, { device: true, perAccount: true }),
   blurMedia: toggle(false, { account: true }),
   blurAvatars: toggle(false, { account: true }),
   blurEmotes: toggle(false, { account: true }),

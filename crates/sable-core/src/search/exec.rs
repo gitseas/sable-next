@@ -13,9 +13,9 @@ use rusqlite::Connection;
 
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
-pub(super) struct SqlError(pub(super) String);
+pub(crate) struct SqlError(pub(super) String);
 
-pub(super) type Result<T> = std::result::Result<T, SqlError>;
+pub(crate) type Result<T> = std::result::Result<T, SqlError>;
 
 pub(super) enum Exec {
     /// `None` while the app is suspended.

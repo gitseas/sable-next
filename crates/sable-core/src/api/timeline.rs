@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{Handler, SessionHandler, Json};
 use crate::protocol::{
-    EditVersionView, PaginationDirection, PinReadStateView, RelationsView, RoomListItemView,
+    ArchivedMessageView, EditVersionView, PaginationDirection, PinReadStateView, RelationsView, RoomListItemView,
     RoomListOptionsView, RpcCode, RpcError, SubscriptionId, ThreadReplyView, ThreadSidebarView,
     TimelineItemView, UnredactedEventView,
 };
@@ -40,6 +40,7 @@ domain! {
     thread_replies,
     event_source,
     unredacted_event,
+    archived_event,
     edit_history,
     mark_read,
     set_fully_read,
@@ -528,6 +529,23 @@ impl SessionHandler for UnredactedEventParams {
 
     async fn run(self, session: &SignedIn) -> Result<UnredactedEventView, RpcError> {
         session.unredacted_event(&self.room_id, &self.event_id).await
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "typegen", derive(specta::Type), specta(inline))]
+pub struct ArchivedEventParams {
+    #[cfg_attr(feature = "typegen", specta(type = String))]
+    pub room_id: OwnedRoomId,
+    #[cfg_attr(feature = "typegen", specta(type = String))]
+    pub event_id: OwnedEventId,
+}
+
+impl SessionHandler for ArchivedEventParams {
+    type Ok = Option<ArchivedMessageView>;
+
+    async fn run(self, session: &SignedIn) -> Result<Self::Ok, RpcError> {
+        Ok(session.archived_message(&self.room_id, &self.event_id).await)
     }
 }
 

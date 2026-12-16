@@ -10,6 +10,7 @@ import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
 import LockKeyIcon from 'phosphor-svelte/lib/LockKeyIcon';
 import PulseIcon from 'phosphor-svelte/lib/PulseIcon';
 import SpeakerSlashIcon from 'phosphor-svelte/lib/SpeakerSlashIcon';
+import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
 import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 import UserCircleIcon from 'phosphor-svelte/lib/UserCircleIcon';
 import { appLock } from '#lib/platform/app-lock.svelte.js';
@@ -60,6 +61,7 @@ export const privacyCategory: SettingsCategory = {
     { id: 'device-lock', name: 'settings.groups.appLock' },
     { id: 'activity', name: 'settings.groups.activity' },
     { id: 'online-status', name: 'settings.groups.presenceSharing' },
+    { id: 'local-archive', name: 'settings.groups.localArchive' },
     { id: 'blurring', name: 'settings.groups.blurring' },
     { id: 'network', name: 'settings.groups.network' },
     { id: 'diagnostics', name: 'settings.groups.diagnostics' },
@@ -163,6 +165,22 @@ export const privacyCategory: SettingsCategory = {
       name: 'settings.sendPresence',
       terms: ['settings.terms.sendPresence'],
       description: 'settings.sendPresenceHint',
+      type: 'boolean',
+    },
+    {
+      key: 'retainDeletedMessages',
+      section: 'local-archive',
+      icon: EyeIcon,
+      name: 'settings.retainDeletedMessages',
+      description: 'settings.retainDeletedMessagesHint',
+      type: 'boolean',
+    },
+    {
+      key: 'recordMessageEditHistory',
+      section: 'local-archive',
+      icon: PencilSimpleIcon,
+      name: 'settings.recordMessageEditHistory',
+      description: 'settings.recordMessageEditHistoryHint',
       type: 'boolean',
     },
     {

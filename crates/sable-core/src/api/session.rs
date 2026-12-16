@@ -31,6 +31,8 @@ domain! {
     delayed_events_supported,
     qr_grant_supported,
     set_search_options,
+    set_message_archive_options,
+    clear_message_archive,
     set_network_conditions,
     set_app_in_foreground,
     set_read_room,
@@ -443,6 +445,45 @@ impl Handler for SetSearchOptionsParams {
         }
 
         Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "typegen", derive(specta::Type), specta(inline))]
+pub struct SetMessageArchiveOptionsParams {
+    pub retain_deleted: bool,
+    pub record_edits: bool,
+}
+
+impl Handler for SetMessageArchiveOptionsParams {
+    type Ok = ();
+
+    async fn run(self, core: &Arc<Core>) -> Result<(), RpcError> {
+        core.settings
+            .retain_deleted_messages
+            .store(self.retain_deleted, Ordering::Relaxed);
+        core.settings
+            .record_message_edit_history
+            .store(self.record_edits, Ordering::Relaxed);
+        if let Ok(session) = core.signed_in() {
+            session.prime_message_archive().await;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "typegen", derive(specta::Type), specta(inline))]
+pub struct ClearMessageArchiveParams {}
+
+impl SessionHandler for ClearMessageArchiveParams {
+    type Ok = ();
+
+    async fn run(self, session: &SignedIn) -> Result<(), RpcError> {
+        session
+            .clear_message_archive()
+            .await
+            .map_err(|error| session.core().failed("clear_message_archive", &error))
     }
 }
 

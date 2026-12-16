@@ -1413,6 +1413,16 @@
           ],
           "default": "immediate"
         },
+        "retainDeletedMessages": {
+          "title": "Retain deleted messages locally",
+          "type": "boolean",
+          "default": false
+        },
+        "recordMessageEditHistory": {
+          "title": "Record message edit history locally",
+          "type": "boolean",
+          "default": false
+        },
         "blurMedia": {
           "title": "Blur media until hovered",
           "type": "boolean",
@@ -3217,6 +3227,16 @@
             "15m"
           ],
           "default": "immediate"
+        },
+        "retainDeletedMessages": {
+          "title": "Retain deleted messages locally",
+          "type": "boolean",
+          "default": false
+        },
+        "recordMessageEditHistory": {
+          "title": "Record message edit history locally",
+          "type": "boolean",
+          "default": false
         },
         "blurMedia": {
           "title": "Blur media until hovered",

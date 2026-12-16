@@ -42,6 +42,7 @@ mod media;
 mod media_health;
 mod member_look;
 mod member_view;
+mod message_archive;
 mod messages;
 #[cfg(not(target_family = "wasm"))]
 pub mod network_proxy;

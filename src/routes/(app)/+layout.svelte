@@ -664,6 +664,19 @@
 
   $effect(() => {
     void core.accountRevision;
+    if (core.status !== 'ready') return;
+    void core.rpc.session
+      .setMessageArchiveOptions({
+        retain_deleted: preferences.retainDeletedMessages,
+        record_edits: preferences.recordMessageEditHistory,
+      })
+      .catch((error: unknown) => {
+        console.warn('[sable archive] archive settings not applied', error);
+      });
+  });
+
+  $effect(() => {
+    void core.accountRevision;
     const sharing = preferences.searchSharing && typeof RTCPeerConnection !== 'undefined';
     const peerKey =
       core.status === 'ready' && sharing

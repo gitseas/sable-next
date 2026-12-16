@@ -21,6 +21,7 @@ import DoubleTapReaction from '#lib/features/settings/DoubleTapReaction.svelte';
 import TrustedLinkDomains from '#lib/features/settings/TrustedLinkDomains.svelte';
 import MatrixLinkHandler from '#lib/features/settings/MatrixLinkHandler.svelte';
 import MediaPreviewPrivacy from '#lib/features/settings/MediaPreviewPrivacy.svelte';
+import MessageArchiveSettings from '#lib/features/settings/MessageArchiveSettings.svelte';
 import MentionNotifications from '#lib/features/notifications/MentionNotifications.svelte';
 import NetworkProxySettings from '#lib/features/settings/NetworkProxySettings.svelte';
 import NotificationTroubleshooter from '#lib/features/notifications/NotificationTroubleshooter.svelte';
@@ -83,6 +84,7 @@ export const panelComponents: Partial<Record<string, Component>> = {
   'sound-volumes': SoundVolumeSettings,
   'call-reaction-sounds': CallReactionSoundSettings,
   'media-preview-privacy': MediaPreviewPrivacy,
+  'message-archive': MessageArchiveSettings,
   'presence-sharing': PresenceSharingSettings,
   'network-proxy': NetworkProxySettings,
   personas: PersonaSettings,

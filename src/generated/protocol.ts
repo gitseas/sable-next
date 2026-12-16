@@ -14,6 +14,13 @@ export type AnimalIdentityView = {
 	animal_need: string | null,
 };
 
+/**  The latest locally retained version of a deleted message and who deleted it. */
+export type ArchivedMessageView = {
+	content: TimelineItemContentView,
+	deleted_by: string | null,
+	deleted_at: number | null,
+};
+
 export type ArgumentDraft = boolean | string[] | string;
 
 export type ArgumentError = "required" | "invalid";
@@ -3928,6 +3935,11 @@ export type Rpc = {
 	server_search: boolean,
 	tuning: SearchTuning,
 }) => Promise<null>;
+    setMessageArchiveOptions: (params: {
+	retain_deleted: boolean,
+	record_edits: boolean,
+}) => Promise<null>;
+    clearMessageArchive: (params?: Record<string, never>) => Promise<null>;
     setNetworkConditions: (params: {
 	available: boolean,
 	unmetered: boolean,
@@ -4094,6 +4106,10 @@ export type Rpc = {
 	room_id: string,
 	event_id: string,
 }) => Promise<UnredactedEventView>;
+    archivedEvent: (params: {
+	room_id: string,
+	event_id: string,
+}) => Promise<ArchivedMessageView | null>;
     editHistory: (params: {
 	room_id: string,
 	event_id: string,
@@ -4520,6 +4536,8 @@ export type RpcMethods = {
   'session.delayed_events_supported': Rpc['session']['delayedEventsSupported'];
   'session.qr_grant_supported': Rpc['session']['qrGrantSupported'];
   'session.set_search_options': Rpc['session']['setSearchOptions'];
+  'session.set_message_archive_options': Rpc['session']['setMessageArchiveOptions'];
+  'session.clear_message_archive': Rpc['session']['clearMessageArchive'];
   'session.set_network_conditions': Rpc['session']['setNetworkConditions'];
   'session.set_app_in_foreground': Rpc['session']['setAppInForeground'];
   'session.set_read_room': Rpc['session']['setReadRoom'];
@@ -4555,6 +4573,7 @@ export type RpcMethods = {
   'timeline.thread_replies': Rpc['timeline']['threadReplies'];
   'timeline.event_source': Rpc['timeline']['eventSource'];
   'timeline.unredacted_event': Rpc['timeline']['unredactedEvent'];
+  'timeline.archived_event': Rpc['timeline']['archivedEvent'];
   'timeline.edit_history': Rpc['timeline']['editHistory'];
   'timeline.mark_read': Rpc['timeline']['markRead'];
   'timeline.set_fully_read': Rpc['timeline']['setFullyRead'];
@@ -4924,6 +4943,8 @@ export function createRpc(call: RpcCall): Rpc {
       delayedEventsSupported: (params = {}) => call('session.delayed_events_supported', params) as ReturnType<Rpc['session']['delayedEventsSupported']>,
       qrGrantSupported: (params = {}) => call('session.qr_grant_supported', params) as ReturnType<Rpc['session']['qrGrantSupported']>,
       setSearchOptions: (params) => call('session.set_search_options', params) as ReturnType<Rpc['session']['setSearchOptions']>,
+      setMessageArchiveOptions: (params) => call('session.set_message_archive_options', params) as ReturnType<Rpc['session']['setMessageArchiveOptions']>,
+      clearMessageArchive: (params = {}) => call('session.clear_message_archive', params) as ReturnType<Rpc['session']['clearMessageArchive']>,
       setNetworkConditions: (params) => call('session.set_network_conditions', params) as ReturnType<Rpc['session']['setNetworkConditions']>,
       setAppInForeground: (params) => call('session.set_app_in_foreground', params) as ReturnType<Rpc['session']['setAppInForeground']>,
       setReadRoom: (params) => call('session.set_read_room', params) as ReturnType<Rpc['session']['setReadRoom']>,
@@ -4965,6 +4986,7 @@ export function createRpc(call: RpcCall): Rpc {
       threadReplies: (params) => call('timeline.thread_replies', params) as ReturnType<Rpc['timeline']['threadReplies']>,
       eventSource: (params) => call('timeline.event_source', params) as ReturnType<Rpc['timeline']['eventSource']>,
       unredactedEvent: (params) => call('timeline.unredacted_event', params) as ReturnType<Rpc['timeline']['unredactedEvent']>,
+      archivedEvent: (params) => call('timeline.archived_event', params) as ReturnType<Rpc['timeline']['archivedEvent']>,
       editHistory: (params) => call('timeline.edit_history', params) as ReturnType<Rpc['timeline']['editHistory']>,
       markRead: (params) => call('timeline.mark_read', params) as ReturnType<Rpc['timeline']['markRead']>,
       setFullyRead: (params) => call('timeline.set_fully_read', params) as ReturnType<Rpc['timeline']['setFullyRead']>,
