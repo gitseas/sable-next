@@ -1,4 +1,4 @@
-package moe.sable.client
+package com.github.gitseas.spyble
 
 import androidx.annotation.Keep
 import androidx.lifecycle.DefaultLifecycleObserver

@@ -86,18 +86,18 @@ export class DesktopTray {
       if (icon.isEmpty()) throw new Error(`Could not load tray icon: ${this.iconPath}`);
       this.baseIcon = icon;
       this.tray = new Tray(this.unread ? withUnreadDot(icon) : icon);
-      this.tray.setToolTip('Sable');
+      this.tray.setToolTip('Spyble');
       this.tray.setContextMenu(
         Menu.buildFromTemplate([
           {
-            label: 'Show Sable',
+            label: 'Show Spyble',
             click: () => {
               this.showWindow();
             },
           },
           { type: 'separator' },
           {
-            label: 'Quit Sable',
+            label: 'Quit Spyble',
             click: () => {
               app.quit();
             },

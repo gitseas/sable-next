@@ -1,4 +1,4 @@
-package moe.sable.client
+package com.github.gitseas.spyble
 
 import android.app.ApplicationExitInfo
 import org.junit.Assert.assertEquals

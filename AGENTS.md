@@ -16,6 +16,7 @@
 - Archive reads reuse `standalone_item` and `edit_version`, so formatted HTML follows the same sanitization and display conversion as live messages.
 - The device/account preferences `retainDeletedMessages` and `recordMessageEditHistory` are off by default. They are applied to Rust with `session.set_message_archive_options` from `src/routes/(app)/+layout.svelte` and persisted as `message-archive.json` in each native account store so cold starts do not depend on the frontend.
 - Android cold pushes restore those options and use the same `ArchiveWriter` as foreground ingestion. Direct decrypted pushes and event-ID-only fetches archive before notification filtering; the short push sync also installs an archive handler, including when `syncOnPush` is off. Clear pushes use `archive_cold_push`. Events that generate no push cannot wake a closed app, and plaintext already redacted before receipt cannot be recovered.
+- On desktop, `src/routes/+layout.svelte` forces the existing close-to-tray behavior while either archive feature is enabled, keeping the Electron utility-process core syncing after the window hides. Explicit Quit and powered-off devices remain uncovered; client-side retention is best effort, not a guarantee. The upstream Sable updater is disabled in `electron/src/updater.ts` and `src/lib/platform/updates.ts`.
 - `ArchivedRedaction.svelte` renders retained content through existing message components. `timeline.edit_history` merges archived and SDK/server revisions by event ID.
 
 ## Frontend conventions

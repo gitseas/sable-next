@@ -6,6 +6,8 @@
 
 * Archive push-delivered messages, edits, and redactions on Android while the app is closed, including when notification banners are disabled. Archive preferences now persist natively per account and are restored before the frontend starts. Messages that produce no push cannot wake a closed app, and plaintext already redacted before receipt cannot be recovered.
 * Use the Spyble application ID and deep links in Android and Linux packages, and sync the latest upstream Sable changes.
+* On desktop, enabling either archive feature uses the existing Close to tray behavior so the core keeps receiving messages after the window closes. Fully quitting or powering off still cannot be covered by a client-side-only archive.
+* Disable the upstream Sable update checker and its release-feed requests.
 
 ## 0.1.0 (2026-12-16)
 

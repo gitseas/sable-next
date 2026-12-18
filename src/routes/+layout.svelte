@@ -197,7 +197,12 @@
     document.documentElement.dataset.clientDecorations = titleBar ?? 'off';
 
     void applyDesktopWindowSettings({
-      closeToTray: preferences.closeToTray,
+      // Retention needs the native core to keep receiving events after the
+      // window closes. Explicitly quitting still stops it, as it should.
+      closeToTray:
+        preferences.closeToTray ||
+        preferences.retainDeletedMessages ||
+        preferences.recordMessageEditHistory,
       minimizeToTray: preferences.minimizeToTray,
       showSystemTrayIcon: preferences.showSystemTrayIcon,
       useCustomTitleBar: preferences.useCustomTitleBar,

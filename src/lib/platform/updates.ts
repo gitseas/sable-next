@@ -1,7 +1,5 @@
 import parseVersion from 'semver/functions/parse.js';
 
-import { SABLE_UPDATE_MANIFEST_URL } from '#lib/deployment/links.js';
-
 import { electronBridge } from './electron.js';
 import { isNativeMobile } from './os.js';
 
@@ -23,12 +21,12 @@ export function subscribeToUpdates(listener: UpdateListener): () => void {
 }
 
 export function supportsAutoUpdate(): boolean {
-  return updatePlatform() === 'desktop' && window.__SABLE_AUTO_UPDATE__ !== false;
+  return false;
 }
 
 export function supportsDesktopUpdateChecks(): boolean {
-  const platform = electronBridge()?.platform;
-  return supportsAutoUpdate() || platform === 'linux' || platform === 'freebsd';
+  // Spyble releases are installed manually; never poll Sable's release feeds.
+  return false;
 }
 
 export function updatePlatform(): 'desktop' | 'mobile' | 'web' {
@@ -42,18 +40,8 @@ function isNewerVersion(candidate: string, current: string): boolean {
   return latest !== null && installed !== null && latest.compare(installed) > 0;
 }
 
-export async function checkForMobileUpdate(): Promise<boolean> {
-  const current = import.meta.env.VITE_APP_VERSION;
-  if (!current || current === 'dev') return false;
-
-  const response = await fetch(SABLE_UPDATE_MANIFEST_URL, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Update manifest request failed: ${response.status}`);
-  const manifest: unknown = await response.json();
-  const latest =
-    typeof manifest === 'object' && manifest !== null && 'version' in manifest
-      ? manifest.version
-      : undefined;
-  return typeof latest === 'string' && isNewerVersion(latest, current);
+export function checkForMobileUpdate(): Promise<boolean> {
+  return Promise.resolve(false);
 }
 
 export async function checkForPackagedUpdate(): Promise<string | null> {

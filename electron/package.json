@@ -3,6 +3,7 @@
   "productName": "Sable",
   "version": "0.0.0",
   "private": true,
+  "autoUpdate": false,
   "license": "AGPL-3.0-or-later",
   "description": "Sable, a Matrix client.",
   "author": "SableClient",

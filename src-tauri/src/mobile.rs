@@ -42,7 +42,7 @@ pub(crate) fn attach_activity(core: &Arc<sable_core::Core>) {
 
 #[unsafe(no_mangle)]
 #[expect(unsafe_code, reason = "JNI entry point")]
-pub(crate) extern "system" fn Java_moe_sable_client_AppLifecycle_nativeActivityChanged(
+pub(crate) extern "system" fn Java_com_github_gitseas_spyble_AppLifecycle_nativeActivityChanged(
     _env: EnvUnowned<'_>,
     _this: JObject<'_>,
     active: jni::sys::jboolean,
@@ -206,7 +206,7 @@ pub(crate) async fn copy_image_to_clipboard(image: String) -> Result<(), String>
     unsafe_code,
     reason = "the export symbol is fixed by the JNI naming convention"
 )]
-pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeNetworkChanged(
+pub(crate) extern "system" fn Java_com_github_gitseas_spyble_MainActivity_nativeNetworkChanged(
     _env: EnvUnowned<'_>,
     _this: JObject<'_>,
     available: jni::sys::jboolean,
@@ -221,7 +221,9 @@ pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeNetworkCh
     unsafe_code,
     reason = "the export symbol is fixed by the JNI naming convention"
 )]
-pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeProxyRelay<'frame>(
+pub(crate) extern "system" fn Java_com_github_gitseas_spyble_MainActivity_nativeProxyRelay<
+    'frame,
+>(
     mut env: EnvUnowned<'frame>,
     _this: JObject<'frame>,
     files_dir: JString<'frame>,
@@ -246,7 +248,7 @@ pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeProxyRela
     unsafe_code,
     reason = "the export symbol is fixed by the JNI naming convention"
 )]
-pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeHangUpCalls(
+pub(crate) extern "system" fn Java_com_github_gitseas_spyble_MainActivity_nativeHangUpCalls(
     _env: EnvUnowned<'_>,
     _this: JObject<'_>,
 ) {
@@ -266,7 +268,7 @@ pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeHangUpCal
     unsafe_code,
     reason = "the export symbol is fixed by the JNI naming convention"
 )]
-pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeSentryConsent(
+pub(crate) extern "system" fn Java_com_github_gitseas_spyble_MainActivity_nativeSentryConsent(
     _env: EnvUnowned<'_>,
     _this: JObject<'_>,
     enabled: jni::sys::jboolean,
@@ -279,7 +281,7 @@ pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeSentryCon
     unsafe_code,
     reason = "the export symbol is fixed by the JNI naming convention"
 )]
-pub(crate) extern "system" fn Java_moe_sable_client_MainActivity_nativeInitSystemBars(
+pub(crate) extern "system" fn Java_com_github_gitseas_spyble_MainActivity_nativeInitSystemBars(
     mut env: EnvUnowned<'_>,
     this: JObject<'_>,
 ) {

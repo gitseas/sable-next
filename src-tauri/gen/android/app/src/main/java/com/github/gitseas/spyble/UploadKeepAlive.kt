@@ -1,4 +1,4 @@
-package moe.sable.client
+package com.github.gitseas.spyble
 
 import android.app.Notification
 import android.app.NotificationChannel

@@ -1,4 +1,4 @@
-package moe.sable.client
+package com.github.gitseas.spyble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

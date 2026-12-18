@@ -1,4 +1,4 @@
-package moe.sable.client
+package com.github.gitseas.spyble
 
 import android.app.Activity
 import android.app.Service

@@ -2899,7 +2899,7 @@
     "retainDeletedMessagesHint": "Keeps decrypted message content on this device after a sender deletes it, and shows it with a deleted badge.",
     "recordMessageEditHistory": "Record message edit history locally",
     "recordMessageEditHistoryHint": "Keeps the original and every edit received by this device for the version history dialog.",
-    "messageArchiveBackgroundHint": "On Android, push-delivered messages are also archived while the app is closed, even when notification banners are off. Messages that produce no push cannot be captured in the background, and plaintext already redacted before this device received it cannot be recovered.",
+    "messageArchiveBackgroundHint": "On Android, push-delivered messages are also archived while the app is closed, even when notification banners are off. On desktop, archiving uses Close to tray automatically so the core keeps running after the window closes. Quitting the app, shutting down the device, or having every device offline can still miss messages. Events that produce no push cannot wake a closed Android app, and plaintext already redacted before this device received it cannot be recovered.",
     "clearMessageArchive": "Clear local message archive",
     "clearMessageArchiveHint": "Deletes retained message content and edit revisions from this account on this device. Content-free replay markers remain to prevent restoration from the local cache.",
     "clearMessageArchiveAction": "Clear archive",

@@ -37,7 +37,7 @@ fun sentryBuildConfigValue(name: String): String =
     System.getenv(name).orEmpty().replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
-    namespace = "moe.sable.client"
+    namespace = "com.github.gitseas.spyble"
     compileSdk = 37
     System.getenv("ANDROID_NDK_VERSION")?.let { ndkVersion = it }
     // Set by scripts/build/android.mjs, which checks it is ndkVersion.
