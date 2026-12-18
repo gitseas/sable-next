@@ -50,15 +50,14 @@ android {
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
 
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        // Stable installs over Sable v1, which owns moe.sable.client.
         applicationId =
-            if (buildFlavor == "nightly") "moe.sable.next.nightly" else "moe.sable.client"
+            if (buildFlavor == "nightly") "com.github.gitseas.spyble.nightly" else "com.github.gitseas.spyble"
         resValue("string", "shortcut_target_package", applicationId!!)
 
         val appName = when (buildFlavor) {
-            "stable" -> "Sable"
-            "nightly" -> "Sable Nightly"
-            else -> "sable-next"
+            "stable" -> "Spyble"
+            "nightly" -> "Spyble Nightly"
+            else -> "spyble"
         }
 
         resValue("string", "app_name", appName)

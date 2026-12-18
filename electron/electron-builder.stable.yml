@@ -2,12 +2,12 @@ extends: file:./electron-builder.yml
 appId: com.github.gitseas.spyble
 productName: Spyble
 protocols:
-  - name: Sable
+  - name: Spyble
     schemes:
-      - moe.sable.app
-      - sable
+      - spyble
       - matrix
 linux:
+  artifactName: spyble-${version}-${arch}.${ext}
   extraFiles:
     - from: ../packaging/flatpak/moe.sable.client.desktop
       to: share/applications/moe.sable.client.desktop

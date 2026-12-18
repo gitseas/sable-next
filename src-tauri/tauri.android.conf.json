@@ -1,4 +1,4 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "identifier": "moe.sable.client"
+  "identifier": "com.github.gitseas.spyble"
 }
