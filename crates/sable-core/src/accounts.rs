@@ -1500,6 +1500,7 @@ impl Core {
         };
         *self.session.write() = Some(session.clone());
         let signed_in = SignedIn::new(Arc::clone(self), session);
+        signed_in.restore_message_archive_options().await;
         let tuning = *self.settings.search_tuning.lock();
         signed_in.state().search_crawl.lock().tuning = tuning;
 

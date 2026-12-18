@@ -10,7 +10,7 @@ use sable_model::text::visible_name;
 
 use super::cold::{
     ACCOUNT_DATA_TIMEOUT, ColdPush, KeyFetch, PushHost, cold_push_store_dir, decrypt_push_event,
-    push_host,
+    push_archive, push_host,
 };
 use super::device_activity::DEVICE_ACTIVITY_EVENT;
 use super::media::{
@@ -42,8 +42,10 @@ pub async fn fetch_cold_push_event(
     room_id: &str,
     event_id: &str,
 ) -> PushFetchView {
-    match PushSession::cached(&cold_push_store_dir(data_dir), user_id, device_id, room_id).await {
-        Some(session) => session.fetch(event_id).await,
+    let store_dir = cold_push_store_dir(data_dir);
+    let archive = push_archive(&store_dir, user_id, device_id).await;
+    match PushSession::cached(&store_dir, user_id, device_id, room_id).await {
+        Some(session) => session.fetch_archived(event_id, archive.as_ref()).await,
         None => PushFetchView::Unavailable,
     }
 }
@@ -212,6 +214,7 @@ impl PushSession {
             KeyFetch::Never,
             self.room_id.as_str(),
             event_json,
+            None,
         ))
         .await
     }
@@ -263,10 +266,27 @@ impl PushSession {
         self.fetch_marked(event_id, &|_| {}).await
     }
 
+    async fn fetch_archived(
+        &self,
+        event_id: &str,
+        archive: Option<&crate::message_archive::ArchiveContext>,
+    ) -> PushFetchView {
+        self.fetch_with_archive(event_id, &|_| {}, archive).await
+    }
+
     pub async fn fetch_marked(
         &self,
         event_id: &str,
         mark: &(dyn Fn(&'static str) + Sync),
+    ) -> PushFetchView {
+        self.fetch_with_archive(event_id, mark, None).await
+    }
+
+    async fn fetch_with_archive(
+        &self,
+        event_id: &str,
+        mark: &(dyn Fn(&'static str) + Sync),
+        archive: Option<&crate::message_archive::ArchiveContext>,
     ) -> PushFetchView {
         let Ok(event_id) = EventId::parse(event_id) else {
             return PushFetchView::Unavailable;
@@ -285,6 +305,7 @@ impl PushSession {
                 &self.room_id,
                 &event_id,
                 mark,
+                archive,
             ))
         };
         let result = fetch().await;

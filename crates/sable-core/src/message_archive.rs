@@ -25,8 +25,109 @@ use crate::search::Store;
 
 const SEEN: i64 = 1;
 const REDACTED: i64 = 2;
+#[cfg(not(target_family = "wasm"))]
+const OPTIONS_FILE: &str = "message-archive.json";
 
 type Result<T> = std::result::Result<T, String>;
+
+#[derive(Clone, Copy, Debug, Default, serde::Deserialize, serde::Serialize)]
+pub(crate) struct ArchiveOptions {
+    pub(crate) retain_deleted: bool,
+    pub(crate) record_edits: bool,
+}
+
+impl ArchiveOptions {
+    fn enabled(self) -> bool {
+        self.retain_deleted || self.record_edits
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    async fn load(store_id: &str) -> Self {
+        let path = std::path::Path::new(store_id).join(OPTIONS_FILE);
+        match tokio::fs::read(path).await {
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+                warn!("message archive options are invalid, keeping retention off: {error}");
+                Self::default()
+            }),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Self::default(),
+            Err(error) => {
+                warn!("message archive options could not be read, keeping retention off: {error}");
+                Self::default()
+            }
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) async fn save(self, store_id: &str) -> Result<()> {
+        let path = std::path::Path::new(store_id).join(OPTIONS_FILE);
+        let bytes = serde_json::to_vec(&self).map_err(|error| error.to_string())?;
+        tokio::task::spawn_blocking(move || crate::store::write_atomic(&path, &bytes))
+            .await
+            .map_err(|error| error.to_string())?
+            .map_err(|error| error.to_string())
+    }
+}
+
+/// The account-specific context a cold Android push needs to write to the same
+/// archive as the foreground session, without starting the web frontend.
+#[derive(Clone)]
+pub(crate) struct ArchiveContext {
+    store_id: String,
+    options: ArchiveOptions,
+    store: std::sync::Arc<tokio::sync::OnceCell<Store>>,
+}
+
+impl ArchiveContext {
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) async fn open(store_id: &str) -> Option<Self> {
+        let options = ArchiveOptions::load(store_id).await;
+        options.enabled().then(|| Self {
+            store_id: store_id.to_owned(),
+            options,
+            store: std::sync::Arc::new(tokio::sync::OnceCell::new()),
+        })
+    }
+
+    pub(crate) async fn archive(&self, room: &Room, raw: &str) {
+        let Ok(mut value) = serde_json::from_str::<Json>(raw) else {
+            return;
+        };
+        // Push gateways do not have to include the timestamp. It is only a
+        // fallback for that representation; fetched/synced events keep theirs.
+        if value.get("origin_server_ts").is_none() {
+            value["origin_server_ts"] = Json::from(crate::now_ms());
+        }
+        let Ok(raw) = Raw::<AnySyncTimelineEvent>::from_json_string(value.to_string()) else {
+            return;
+        };
+        let event = TimelineEvent::from_plaintext(raw);
+        let store = self
+            .store
+            .get_or_init(|| async { Store::open_account(&self.store_id).await })
+            .await;
+        let writer = ArchiveWriter {
+            options: self.options,
+        };
+        if let Err(error) = writer.archive_event(store, room, &event).await {
+            warn!(room_id = %room.room_id(), "cold message archive ingest failed: {error}");
+        }
+    }
+
+    /// Watches the short sync a cold push performs. The caller keeps the guard
+    /// until that sync has completely stopped.
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) fn watch(
+        &self,
+        client: &matrix_sdk::Client,
+    ) -> matrix_sdk::event_handler::EventHandlerDropGuard {
+        let archive = self.clone();
+        let handle = client.add_event_handler(move |raw: Raw<AnySyncTimelineEvent>, room: Room| {
+            let archive = archive.clone();
+            async move { archive.archive(&room, raw.json().get()).await }
+        });
+        client.event_handler_drop_guard(handle)
+    }
+}
 
 #[derive(Debug, Deserialize)]
 struct ArchiveEvent {
@@ -150,23 +251,65 @@ fn timeline_event(
 }
 
 impl SignedIn {
-    fn archive_enabled(&self) -> bool {
-        self.core()
-            .settings
-            .retain_deleted_messages
-            .load(Ordering::Relaxed)
-            || self
+    fn options(&self) -> ArchiveOptions {
+        ArchiveOptions {
+            retain_deleted: self
+                .core()
+                .settings
+                .retain_deleted_messages
+                .load(Ordering::Relaxed),
+            record_edits: self
                 .core()
                 .settings
                 .record_message_edit_history
-                .load(Ordering::Relaxed)
+                .load(Ordering::Relaxed),
+        }
     }
 
-    fn record_edits(&self) -> bool {
+    fn archive_enabled(&self) -> bool {
+        self.options().enabled()
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    async fn store_id(&self) -> String {
+        self.core()
+            .registered_store_id(&self.session().account_id)
+            .await
+            .unwrap_or_else(|| self.core().store_id.clone())
+    }
+
+    pub(crate) async fn restore_message_archive_options(&self) {
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let store_id = self.store_id().await;
+            let options = ArchiveOptions::load(&store_id).await;
+            self.core()
+                .settings
+                .retain_deleted_messages
+                .store(options.retain_deleted, Ordering::Relaxed);
+            self.core()
+                .settings
+                .record_message_edit_history
+                .store(options.record_edits, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) async fn set_message_archive_options(&self, options: ArchiveOptions) -> Result<()> {
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let store_id = self.store_id().await;
+            options.save(&store_id).await?;
+        }
+        self.core()
+            .settings
+            .retain_deleted_messages
+            .store(options.retain_deleted, Ordering::Relaxed);
         self.core()
             .settings
             .record_message_edit_history
-            .load(Ordering::Relaxed)
+            .store(options.record_edits, Ordering::Relaxed);
+        self.prime_message_archive().await;
+        Ok(())
     }
 
     /// Archives a decrypted sync event before a later redaction or edit can
@@ -204,7 +347,10 @@ impl SignedIn {
             return;
         }
         let store = self.search_store().await;
-        if let Err(error) = self.archive_event(&store, room, event).await {
+        let writer = ArchiveWriter {
+            options: self.options(),
+        };
+        if let Err(error) = writer.archive_event(&store, room, event).await {
             warn!(room_id = %room.room_id(), "message archive ingest failed: {error}");
         }
     }
@@ -226,7 +372,13 @@ impl SignedIn {
             self.archive_room_events(&room, &events).await;
         }
     }
+}
 
+struct ArchiveWriter {
+    options: ArchiveOptions,
+}
+
+impl ArchiveWriter {
     async fn ingest_state(
         &self,
         store: &Store,
@@ -485,7 +637,7 @@ impl SignedIn {
     }
 
     async fn archive_one(&self, store: &Store, room: &Room, event: &TimelineEvent) {
-        if !self.record_edits() || event.kind.is_utd() {
+        if !self.options.record_edits || event.kind.is_utd() {
             return;
         }
         let Some(parsed) = ArchiveEvent::read(event) else {
@@ -513,11 +665,26 @@ impl SignedIn {
         if parsed.kind == "m.room.redaction" {
             return self.archive_redaction(store, room_id, &parsed).await;
         }
+        // Even a redacted encrypted envelope can record deletion metadata for
+        // an original that an earlier push already retained.
+        if parsed.deletion().is_some() {
+            let (deleted_by, deleted_at) = parsed.deletion().unwrap_or((None, None));
+            return self
+                .mark_deleted(
+                    store,
+                    room_id,
+                    &parsed.event_id,
+                    deleted_by.as_deref(),
+                    deleted_at,
+                    None,
+                )
+                .await;
+        }
         if parsed.kind != "m.room.message" {
             return Ok(());
         }
         if let Some(target) = parsed.replacement_target() {
-            if self.record_edits() {
+            if self.options.record_edits {
                 return self.archive_edit(store, room, &parsed, target).await;
             }
             return Ok(());
@@ -539,19 +706,6 @@ impl SignedIn {
                 )
                 .await;
         }
-        if parsed.deletion().is_some() {
-            let (deleted_by, deleted_at) = parsed.deletion().unwrap_or((None, None));
-            return self
-                .mark_deleted(
-                    store,
-                    room_id,
-                    &parsed.event_id,
-                    deleted_by.as_deref(),
-                    deleted_at,
-                    None,
-                )
-                .await;
-        }
         if self
             .ingest_state(store, room_id, &parsed.event_id)
             .await?
@@ -560,11 +714,59 @@ impl SignedIn {
             return Ok(());
         }
         let archived = self.archive_original(store, room_id, &parsed).await?;
-        if archived.is_some() && self.record_edits() {
+        if archived.is_some() && self.options.record_edits {
             self.archive_related_edits(store, room, event, &parsed.event_id)
                 .await;
         }
         Ok(())
+    }
+}
+
+impl SignedIn {
+    #[cfg(test)]
+    fn test_writer(&self) -> ArchiveWriter {
+        ArchiveWriter {
+            options: self.options(),
+        }
+    }
+
+    #[cfg(test)]
+    async fn archive_original(
+        &self,
+        store: &Store,
+        room_id: &RoomId,
+        event: &ArchiveEvent,
+    ) -> Result<Option<String>> {
+        self.test_writer()
+            .archive_original(store, room_id, event)
+            .await
+    }
+
+    #[cfg(test)]
+    async fn mark_deleted(
+        &self,
+        store: &Store,
+        room_id: &RoomId,
+        target: &str,
+        deleted_by: Option<&str>,
+        deleted_at: Option<u64>,
+        redaction_event_id: Option<&str>,
+    ) -> Result<()> {
+        self.test_writer()
+            .mark_deleted(
+                store,
+                room_id,
+                target,
+                deleted_by,
+                deleted_at,
+                redaction_event_id,
+            )
+            .await
+    }
+
+    #[cfg(test)]
+    async fn archive_event(&self, store: &Store, room: &Room, event: &TimelineEvent) -> Result<()> {
+        self.test_writer().archive_event(store, room, event).await
     }
 
     async fn stored_message(

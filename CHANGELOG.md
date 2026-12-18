@@ -1,5 +1,11 @@
 # Spyble Changelog
 
+## 0.1.1 (2026-12-18)
+
+### Fixes
+
+* Archive push-delivered messages, edits, and redactions on Android while the app is closed, including when notification banners are disabled. Archive preferences now persist natively per account and are restored before the frontend starts. Messages that produce no push cannot wake a closed app, and plaintext already redacted before receipt cannot be recovered.
+
 ## 0.1.0 (2026-12-16)
 
 ### Features

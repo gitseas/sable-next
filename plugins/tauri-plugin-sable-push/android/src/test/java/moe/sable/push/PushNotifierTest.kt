@@ -37,6 +37,8 @@ class PushNotifierTest {
         PushPolicy(context).showContent = true
         notificationManager = context.getSystemService(NotificationManager::class.java)
         mockkObject(PushPayloadDecryptor)
+        every { PushPayloadDecryptor.messageArchiveEnabled(any(), any(), any()) } returns false
+        every { PushPayloadDecryptor.archive(any(), any(), any(), any(), any()) } returns Unit
         every { PushPayloadDecryptor.media(any(), any(), any(), any(), any(), any(), any(), any()) } answers {
             JSONObject().put("sender_name", arg<String?>(5).orEmpty())
         }
@@ -1031,6 +1033,30 @@ class PushNotifierTest {
         PushNotifier.showFromPush(context, encryptedPush(room, "\$filtered"))
 
         assertSame(previous, conversations().single().notification)
+    }
+
+    @Test
+    fun showFromPush_archivesClearAndEncryptedEventsWhenNotificationsAreDisabled() {
+        val policy = PushPolicy(context)
+        policy.accounts = mapOf("@alice:example.org" to "DEVICE")
+        policy.notificationsEnabled = false
+        every { PushPayloadDecryptor.messageArchiveEnabled(any(), any(), any()) } returns true
+        every { PushPayloadDecryptor.decrypt(any(), any(), any(), any(), any()) } returns
+            PushDecryptResult.Discard
+
+        PushNotifier.showFromPush(context, pushPayload("!closed:example.org", "\$clear", "retain me"))
+        PushNotifier.showFromPush(context, encryptedPush("!closed:example.org", "\$encrypted"))
+
+        verify(exactly = 1) {
+            PushPayloadDecryptor.archive(
+                context, "@alice:example.org", "DEVICE", "!closed:example.org",
+                match { it.contains("retain me") },
+            )
+        }
+        verify(exactly = 1) {
+            PushPayloadDecryptor.decrypt(any(), "@alice:example.org", "DEVICE", "!closed:example.org", any())
+        }
+        assertTrue(conversations().isEmpty())
     }
 
     @Test

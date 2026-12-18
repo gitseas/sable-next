@@ -31,6 +31,8 @@
   }
 </script>
 
+<p class="settings-description">{i18n.t('settings.messageArchiveBackgroundHint')}</p>
+
 <ul class="settings-rows">
   <SettingsRow
     id="clear-message-archive"

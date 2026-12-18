@@ -109,6 +109,65 @@ fn decrypt_push<'frame>(
     result.resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+#[unsafe(no_mangle)]
+#[expect(unsafe_code, reason = "JNI entry point")]
+pub(crate) extern "system" fn Java_moe_sable_push_PushPayloadDecryptor_nativeMessageArchiveEnabled<
+    'frame,
+>(
+    mut unowned_env: EnvUnowned<'frame>,
+    _class: JClass<'frame>,
+    store_dir: JString<'frame>,
+    user_id: JString<'frame>,
+    device_id: JString<'frame>,
+) -> jni::sys::jboolean {
+    let result = unowned_env.with_env(|_env: &mut Env<'frame>| -> Result<_, jni::errors::Error> {
+        let data_dir = store_dir.to_string();
+        let user_id = user_id.to_string();
+        let device_id = device_id.to_string();
+        let enabled = block_on(CORE.get().is_some(), async {
+            sable_core::notifications::message_archive_enabled(
+                Path::new(&data_dir),
+                &user_id,
+                &device_id,
+            )
+            .await
+        })
+        .unwrap_or(false);
+        Ok(jni::sys::jboolean::from(enabled))
+    });
+    result.resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+#[expect(unsafe_code, reason = "JNI entry point")]
+pub(crate) extern "system" fn Java_moe_sable_push_PushPayloadDecryptor_nativeArchivePush<'frame>(
+    mut unowned_env: EnvUnowned<'frame>,
+    _class: JClass<'frame>,
+    store_dir: JString<'frame>,
+    user_id: JString<'frame>,
+    device_id: JString<'frame>,
+    room_id: JString<'frame>,
+    event_json: JString<'frame>,
+) {
+    let result = unowned_env.with_env(|_env: &mut Env<'frame>| -> Result<_, jni::errors::Error> {
+        let args = ColdArgs::new(&store_dir, &user_id, &device_id, &room_id);
+        let event_json = event_json.to_string();
+        args.run(
+            Duration::from_secs(20),
+            (),
+            sable_core::notifications::archive_cold_push(
+                args.store(),
+                &args.user_id,
+                &args.device_id,
+                &args.room_id,
+                &event_json,
+            ),
+        );
+        Ok(())
+    });
+    result.resolve::<jni::errors::ThrowRuntimeExAndDefault>();
+}
+
 struct ColdArgs {
     data_dir: String,
     user_id: String,

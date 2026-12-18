@@ -52,6 +52,7 @@ pub async fn decrypt_cold_push(
     fetch_keys: bool,
 ) -> ColdPush {
     let store_dir = cold_push_store_dir(data_dir);
+    let archive = push_archive(&store_dir, user_id, device_id).await;
     let Some(host) = push_cache::cold_host(&store_dir, user_id, device_id).await else {
         return ColdPush::Undecryptable;
     };
@@ -66,6 +67,7 @@ pub async fn decrypt_cold_push(
             key_fetch,
             room_id,
             event_json,
+            archive.as_ref(),
         ))
     };
     let result = decrypt().await;
@@ -77,6 +79,52 @@ pub async fn decrypt_cold_push(
         }
         result => result,
     }
+}
+
+pub(super) async fn push_archive(
+    store_dir: &std::path::Path,
+    user_id: &str,
+    device_id: &str,
+) -> Option<crate::message_archive::ArchiveContext> {
+    let account = saved_push_account(store_dir, user_id, device_id).await?;
+    crate::message_archive::ArchiveContext::open(&account.store_id).await
+}
+
+/// Cheap enough to check before Kotlin decides whether a clear push needs to
+/// open its Matrix client solely for retention.
+pub async fn message_archive_enabled(
+    data_dir: &std::path::Path,
+    user_id: &str,
+    device_id: &str,
+) -> bool {
+    push_archive(&cold_push_store_dir(data_dir), user_id, device_id)
+        .await
+        .is_some()
+}
+
+/// Archives an unencrypted push before notification rules or banner settings
+/// can discard it. Encrypted events use `decrypt_cold_push` instead.
+pub async fn archive_cold_push(
+    data_dir: &std::path::Path,
+    user_id: &str,
+    device_id: &str,
+    room_id: &str,
+    event_json: &str,
+) {
+    let store_dir = cold_push_store_dir(data_dir);
+    let Some(archive) = push_archive(&store_dir, user_id, device_id).await else {
+        return;
+    };
+    let Some(host) = push_cache::cold_host(&store_dir, user_id, device_id).await else {
+        return;
+    };
+    let Ok(room_id) = RoomId::parse(room_id) else {
+        return;
+    };
+    let Some(room) = host.client().get_room(&room_id) else {
+        return;
+    };
+    archive.archive(&room, event_json).await;
 }
 
 #[derive(Clone, Default)]
@@ -234,21 +282,23 @@ pub async fn sync_on_push(
     };
     let event_id = event_id.and_then(|id| OwnedEventId::try_from(id).ok());
     let login = format!("{user_id}|{device_id}");
-    if !enabled || !GATE.try_start(&login) {
+    let store_dir = cold_push_store_dir(data_dir);
+    let archive = push_archive(&store_dir, user_id, device_id).await;
+    if (!enabled && archive.is_none()) || !GATE.try_start(&login) {
         return;
     }
     let deadline = tokio::time::Instant::now() + DEADLINE;
-    let store_dir = cold_push_store_dir(data_dir);
     let (user_id, device_id) = (user_id.to_owned(), device_id.to_owned());
     // Spawned, so the gate is released even if the caller goes away.
     let sync = matrix_sdk::executor::spawn(async move {
-        let completed = Box::pin(sync_room(
+        let completed = Box::pin(sync_room_with_archive(
             &store_dir,
             &user_id,
             &device_id,
             &room_id,
             event_id.as_deref(),
             deadline,
+            archive,
         ))
         .await;
         GATE.finish(&login, completed);
@@ -256,6 +306,7 @@ pub async fn sync_on_push(
     let _ = sync.await;
 }
 
+#[cfg(test)]
 pub(super) async fn sync_room(
     store_dir: &std::path::Path,
     user_id: &str,
@@ -264,16 +315,31 @@ pub(super) async fn sync_room(
     event_id: Option<&ruma::EventId>,
     deadline: tokio::time::Instant,
 ) -> bool {
+    sync_room_with_archive(
+        store_dir, user_id, device_id, room_id, event_id, deadline, None,
+    )
+    .await
+}
+
+async fn sync_room_with_archive(
+    store_dir: &std::path::Path,
+    user_id: &str,
+    device_id: &str,
+    room_id: &RoomId,
+    event_id: Option<&ruma::EventId>,
+    deadline: tokio::time::Instant,
+    archive: Option<crate::message_archive::ArchiveContext>,
+) -> bool {
     match crate::Core::owning(store_dir) {
         Some(core) => {
             Box::pin(core_sync(
-                &core, store_dir, user_id, device_id, room_id, event_id, deadline,
+                &core, store_dir, user_id, device_id, room_id, event_id, deadline, archive,
             ))
             .await
         }
         None => {
             Box::pin(own_sync(
-                store_dir, user_id, device_id, room_id, event_id, deadline,
+                store_dir, user_id, device_id, room_id, event_id, deadline, archive,
             ))
             .await
         }
@@ -288,6 +354,7 @@ async fn core_sync(
     room_id: &RoomId,
     event_id: Option<&ruma::EventId>,
     deadline: tokio::time::Instant,
+    archive: Option<crate::message_archive::ArchiveContext>,
 ) -> bool {
     if core.activity.app_active() || !core.activity.network_available() {
         return false;
@@ -318,7 +385,15 @@ async fn core_sync(
     let wanted = async move {
         let _ = loans_wanted.changed().await;
     };
-    lean_sync(client, room_id, event_id, deadline, wanted).await
+    lean_sync(
+        client,
+        room_id,
+        event_id,
+        deadline,
+        wanted,
+        archive.as_ref(),
+    )
+    .await
 }
 
 /// The app opening, or another push wanting the store, ends it at any step.
@@ -329,6 +404,7 @@ async fn own_sync(
     room_id: &RoomId,
     event_id: Option<&ruma::EventId>,
     deadline: tokio::time::Instant,
+    archive: Option<crate::message_archive::ArchiveContext>,
 ) -> bool {
     let release_by = deadline - crate::push_sync::STOP_WAIT;
     let Ok(Some(mut turn)) = tokio::time::timeout_at(
@@ -359,7 +435,15 @@ async fn own_sync(
         return false;
     };
     // The client and its lease drop only once the sync stopped.
-    lean_sync(&client, room_id, event_id, deadline, wanted).await
+    lean_sync(
+        &client,
+        room_id,
+        event_id,
+        deadline,
+        wanted,
+        archive.as_ref(),
+    )
+    .await
 }
 
 /// A sync of the pushed room alone, with the keys to decrypt it: no room list. Stops by
@@ -370,10 +454,12 @@ async fn lean_sync(
     event_id: Option<&ruma::EventId>,
     deadline: tokio::time::Instant,
     stop: impl Future<Output = ()>,
+    archive: Option<&crate::message_archive::ArchiveContext>,
 ) -> bool {
     use ruma::api::client::sync::sync_events::msc4186::request;
     use ruma::events::StateEventType;
 
+    let _archive_handler = archive.map(|archive| archive.watch(client));
     let release_by = deadline - crate::push_sync::STOP_WAIT;
     let mut to_device = request::ToDevice::default();
     to_device.enabled = true;
@@ -731,6 +817,7 @@ pub(super) async fn decrypt_push_event(
     key_fetch: KeyFetch,
     room_id: &str,
     event_json: &str,
+    archive: Option<&crate::message_archive::ArchiveContext>,
 ) -> ColdPush {
     let every_encrypted = every_encrypted_event_pushed(client).await;
     let undecryptable = if every_encrypted {
@@ -763,6 +850,9 @@ pub(super) async fn decrypt_push_event(
 
     match &decrypted.kind {
         matrix_sdk::deserialized_responses::TimelineEventKind::Decrypted(clear) => {
+            if let Some(archive) = archive {
+                archive.archive(&room, clear.event.json().get()).await;
+            }
             return decrypted_push(
                 &room,
                 &clear.event,
@@ -799,7 +889,14 @@ pub(super) async fn decrypt_push_event(
     let Ok(notifications) = NotificationClient::new(client.clone(), setup).await else {
         return undecryptable;
     };
-    match super::view::related_notification(&notifications, client, &room_id, &event_id).await {
+    let status =
+        super::view::related_notification(&notifications, client, &room_id, &event_id).await;
+    if let (Some(archive), Ok(NotificationStatus::Event(item))) = (archive, &status)
+        && let RawNotificationEvent::Timeline(clear) = &item.raw_event
+    {
+        archive.archive(&room, clear.json().get()).await;
+    }
+    match status {
         Ok(NotificationStatus::Event(item)) if item.actions.is_none() && every_encrypted => {
             ColdPush::Unevaluated
         }

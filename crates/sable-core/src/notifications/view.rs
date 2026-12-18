@@ -23,7 +23,7 @@ pub async fn fetch_push_event(
     event_id: &EventId,
 ) -> PushFetchView {
     let setup = NotificationProcessSetup::SingleProcess { sync_service };
-    fetch_push_event_with(client, setup, room_id, event_id, &|_| {}).await
+    fetch_push_event_with(client, setup, room_id, event_id, &|_| {}, None).await
 }
 
 pub(super) async fn fetch_push_event_with(
@@ -32,13 +32,21 @@ pub(super) async fn fetch_push_event_with(
     room_id: &RoomId,
     event_id: &EventId,
     mark: &(dyn Fn(&'static str) + Sync),
+    archive: Option<&crate::message_archive::ArchiveContext>,
 ) -> PushFetchView {
     mark("fetch_client");
     let Ok(notifications) = NotificationClient::new(client.clone(), setup).await else {
         return PushFetchView::Unavailable;
     };
     mark("fetch_context");
-    match related_notification(&notifications, client, room_id, event_id).await {
+    let status = related_notification(&notifications, client, room_id, event_id).await;
+    if let (Some(archive), Ok(NotificationStatus::Event(item)), Some(room)) =
+        (archive, &status, client.get_room(room_id))
+        && let RawNotificationEvent::Timeline(raw) = &item.raw_event
+    {
+        archive.archive(&room, raw.json().get()).await;
+    }
+    match status {
         Ok(NotificationStatus::Event(item))
             if item
                 .actions

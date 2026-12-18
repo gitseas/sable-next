@@ -95,11 +95,30 @@ object PushNotifier {
             PushDiagnostics.record(context, PushOutcome.DIAGNOSTIC_RECEIVED, trace)
             return
         }
+        val deviceId = store.deviceIdFor(userId)
+        val archiveEnabled = deviceId != null &&
+            PushPayloadDecryptor.messageArchiveEnabled(context, userId, deviceId)
+        val encrypted = notification.optString("type") == "m.room.encrypted"
+        // Clear pushes and redaction envelopes need no decryption. Archive them
+        // before banner settings, read updates and replay filters can return.
+        if (archiveEnabled && (!encrypted || isRedacted(notification))) {
+            PushPayloadDecryptor.archive(context, userId, deviceId, roomId, notification.toString())
+        }
         if (!store.notificationsEnabled) {
+            if (archiveEnabled && !isRedacted(notification)) {
+                if (encrypted) {
+                    encryptedEvent(notification)?.let { event ->
+                        // This also retains the clear event even when its push rules
+                        // would discard the notification itself.
+                        PushPayloadDecryptor.decrypt(context, userId, deviceId, roomId, event)
+                    }
+                } else if (notification.optString("type").isEmpty() || notification.optJSONObject("content") == null) {
+                    PushPayloadDecryptor.fetch(context, userId, deviceId, roomId, eventId)
+                }
+            }
             PushDiagnostics.record(context, PushOutcome.DISABLED, trace)
             return
         }
-        val deviceId = store.deviceIdFor(userId)
         if (roomId.isEmpty()) {
             if (deviceId != null && notification.optJSONObject("counts")?.optInt("unread", -1) == 0) {
                 if (!store.clearOnRead) {
@@ -176,7 +195,6 @@ object PushNotifier {
                 }
             }
         }
-        val encrypted = notification.optString("type") == "m.room.encrypted"
         if (!encrypted) {
             if (!isRtcInvite(notification) && dismissReadUpdate(context, notification, id)) return
             if (isRing(notification)) {

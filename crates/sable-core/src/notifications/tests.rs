@@ -188,6 +188,63 @@ async fn a_cold_push_decrypts_from_androids_persisted_store() {
     remove_data_dir(&fixture.data_dir).await;
 }
 
+#[tokio::test]
+async fn a_cold_push_and_redaction_are_archived_without_a_running_core() {
+    let mut fixture = ColdFixture::new("archive", cold_room_with_members(), None).await;
+    let store_dir = cold_push_store_dir(&fixture.data_dir);
+    crate::message_archive::ArchiveOptions {
+        retain_deleted: true,
+        record_edits: true,
+    }
+    .save(store_dir.to_str().unwrap())
+    .await
+    .unwrap();
+    let message = fixture
+        .push(
+            "m.room.message",
+            json!({"msgtype":"m.text", "body":"Retained while closed"}),
+        )
+        .await;
+
+    assert!(matches!(
+        fixture.decrypt("A", &message).await,
+        ColdPush::Clear(_)
+    ));
+    super::archive_cold_push(
+        &fixture.data_dir,
+        "@alice:example.org",
+        "A",
+        COLD_ROOM,
+        &json!({
+            "type": "m.room.redaction",
+            "event_id": "$redaction",
+            "sender": "@sender:example.org",
+            "origin_server_ts": 2,
+            "redacts": "$cold",
+            "content": {"redacts": "$cold"}
+        })
+        .to_string(),
+    )
+    .await;
+
+    let store = crate::search::Store::open_account(store_dir.to_str().unwrap()).await;
+    let rows = store
+        .rows(sable_sql::statement!(
+            "SELECT original_body, is_deleted FROM messages WHERE room_id = ?1 AND event_id = ?2",
+            COLD_ROOM,
+            "$cold"
+        ))
+        .await
+        .unwrap();
+    assert_eq!(rows[0][0].as_str(), Some("Retained while closed"));
+    assert_eq!(rows[0][1].as_u64(), Some(1));
+
+    drop(store);
+    drop(fixture.client.take());
+    crate::notifications::evict_push_cache(&store_dir);
+    remove_data_dir(&fixture.data_dir).await;
+}
+
 async fn shared_room_key(client: &matrix_sdk::Client) -> OutboundGroupSession {
     let room = room_id!("!cold:example.org");
     let sender = Account::new(user_id!("@sender:example.org"));

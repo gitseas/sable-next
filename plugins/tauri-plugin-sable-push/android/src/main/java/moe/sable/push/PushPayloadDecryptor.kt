@@ -83,6 +83,34 @@ internal object PushPayloadDecryptor {
         nativeFetchPush(storeDir, userId, deviceId, roomId, eventId)
     }
 
+    private external fun nativeMessageArchiveEnabled(
+        storeDir: String,
+        userId: String,
+        deviceId: String,
+    ): Boolean
+
+    fun messageArchiveEnabled(context: Context, userId: String, deviceId: String): Boolean =
+        available(context) && runCatching {
+            nativeMessageArchiveEnabled(context.dataDir.absolutePath, userId, deviceId)
+        }.getOrDefault(false)
+
+    private external fun nativeArchivePush(
+        storeDir: String,
+        userId: String,
+        deviceId: String,
+        roomId: String,
+        eventJson: String,
+    )
+
+    fun archive(context: Context, userId: String, deviceId: String, roomId: String, eventJson: String) {
+        if (!available(context)) return
+        try {
+            nativeArchivePush(context.dataDir.absolutePath, userId, deviceId, roomId, eventJson)
+        } catch (error: Throwable) {
+            Log.i(TAG, "Message archive unavailable: ${error.message}")
+        }
+    }
+
     private external fun nativeSyncOnPush(
         storeDir: String,
         userId: String,

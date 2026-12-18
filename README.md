@@ -16,7 +16,7 @@ Pre-built packages are available from [GitHub Releases](https://github.com/gitse
 Download the `*-android-aarch64-foss-release.apk` from the latest release and install via `adb` or your file manager:
 
 ```bash
-adb install spyble-0.1.0-android-aarch64-foss-release.apk
+adb install spyble-0.1.1-android-aarch64-foss-release.apk
 ```
 
 Or use [Obtainium](https://obtainium.imranr.dev) with this repository's releases.
@@ -28,29 +28,29 @@ Or use [Obtainium](https://obtainium.imranr.dev) with this repository's releases
 Download `spyble-<version>-x86_64.AppImage`, make it executable, and run:
 
 ```bash
-chmod +x spyble-0.1.0-x86_64.AppImage
-./spyble-0.1.0-x86_64.AppImage
+chmod +x spyble-0.1.1-x86_64.AppImage
+./spyble-0.1.1-x86_64.AppImage
 ```
 
 ### Debian / Ubuntu
 
 ```bash
-sudo dpkg -i spyble-0.1.0-amd64.deb
+sudo dpkg -i spyble-0.1.1-amd64.deb
 sudo apt-get install -f  # install dependencies if needed
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-sudo dnf install ./spyble-0.1.0-x86_64.rpm
+sudo dnf install ./spyble-0.1.1-x86_64.rpm
 # or
-sudo rpm -i spyble-0.1.0-x86_64.rpm
+sudo rpm -i spyble-0.1.1-x86_64.rpm
 ```
 
 ### Arch Linux (pacman package)
 
 ```bash
-sudo pacman -U spyble-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U spyble-0.1.1-1-x86_64.pkg.tar.zst
 ```
 
 ### From source (Nix)
@@ -72,7 +72,9 @@ Enable under **Settings → Privacy → Local message archive**:
 - **Retain deleted messages locally** — Keeps decrypted message content after a sender deletes it, showing it with a muted deletion badge.
 - **Record message edit history locally** — Preserves the original and every edit received by this device for the version history dialog.
 
-When enabled, Spyble archives the original plaintext immediately after decryption, so later redactions, edits, or app restarts never lose the original content. Deleted messages display the latest retained revision with a muted deletion badge. The `(edited)` button opens a chronological history showing **Original** and every retained revision, merged with any server-provided revisions.
+When enabled, Spyble archives the original plaintext immediately after decryption, so later redactions, edits, or app restarts never lose the original content. On Android, push-delivered events are also decrypted and archived by the native background process while the app is closed, including when notification banners are disabled. A short background sync records related edits and redactions. For best coverage, allow message pushes in rooms you want archived; an event that produces no push cannot wake the closed app. Plaintext already redacted before this device received or decrypted it cannot be recovered retroactively.
+
+Deleted messages display the latest retained revision with a muted deletion badge. The `(edited)` button opens a chronological history showing **Original** and every retained revision, merged with any server-provided revisions.
 
 Archive data is stored in your encrypted local SQLite database (SQLCipher on desktop, OPFS on web) and is **never synced to other devices or the server**. Only an explicit **Clear local message archive** action (with confirmation) removes retained content; content-free replay markers are retained so the archive is not repopulated from local cache after restart.
 
