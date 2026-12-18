@@ -1,6 +1,6 @@
 # <img src="src/lib/assets/res/svg/logo.svg" alt="Spyble" width="32" height="32"> Spyble
 
-A Matrix client forked from Sable, written in Rust and Svelte.  
+A Matrix client forked from Sable, written in Rust and Svelte.
 This fork adds **local message archive** — opt-in retention of deleted messages and full edit history on your device.
 
 Join the Matrix space at [#spyble:gitseas.github.io](https://matrix.to/#/#spyble:gitseas.github.io) for discussions and help.

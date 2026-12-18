@@ -588,7 +588,6 @@
               {members}
               redactedBy={events?.redactor(item) ?? item.content.redacted_by ?? null}
               senderTimezone={row.senderTimezone}
-              {members}
               {encrypted}
               {onMatrixLink}
               {onOpenMedia}
