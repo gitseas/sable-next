@@ -4,8 +4,7 @@ import { expect, test } from 'vitest';
 import { deepLinksIn, deepLinkSchemes } from './deep-links';
 
 test.each([
-  ['moe.sable.client', 'stable', ['moe.sable.app', 'sable', 'matrix']],
-  ['moe.sable.client.sandboxed', 'stable', ['moe.sable.app', 'sable', 'matrix']],
+  ['com.github.gitseas.spyble', 'stable', ['spyble', 'matrix']],
   ['moe.sable.next.nightly', 'nightly', ['moe.sable.next', 'matrix']],
   ['moe.sable.next', 'nightly', ['moe.sable.next', 'matrix']],
 ])('%s matches the %s packaged schemes', (identifier, flavor, expected) => {

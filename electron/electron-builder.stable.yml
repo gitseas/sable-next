@@ -8,16 +8,24 @@ protocols:
       - matrix
 linux:
   artifactName: spyble-${version}-${arch}.${ext}
+  executableName: spyble
+  maintainer: gitseas
   extraFiles:
-    - from: ../packaging/flatpak/moe.sable.client.desktop
-      to: share/applications/moe.sable.client.desktop
-    - from: ../packaging/flatpak/moe.sable.client.metainfo.xml
-      to: share/metainfo/moe.sable.client.metainfo.xml
+    - from: ../packaging/spyble/com.github.gitseas.spyble.desktop
+      to: share/applications/com.github.gitseas.spyble.desktop
+    - from: ../packaging/spyble/com.github.gitseas.spyble.metainfo.xml
+      to: share/metainfo/com.github.gitseas.spyble.metainfo.xml
     - from: ../packaging/flatpak/icons/32x32.png
-      to: share/icons/hicolor/32x32/apps/moe.sable.client.png
+      to: share/icons/hicolor/32x32/apps/com.github.gitseas.spyble.png
     - from: ../packaging/flatpak/icons/64x64.png
-      to: share/icons/hicolor/64x64/apps/moe.sable.client.png
+      to: share/icons/hicolor/64x64/apps/com.github.gitseas.spyble.png
     - from: ../packaging/flatpak/icons/128x128.png
-      to: share/icons/hicolor/128x128/apps/moe.sable.client.png
+      to: share/icons/hicolor/128x128/apps/com.github.gitseas.spyble.png
     - from: ../packaging/flatpak/icons/256x256.png
-      to: share/icons/hicolor/256x256/apps/moe.sable.client.png
+      to: share/icons/hicolor/256x256/apps/com.github.gitseas.spyble.png
+deb:
+  packageName: spyble
+rpm:
+  packageName: spyble
+pacman:
+  packageName: spyble

@@ -1,5 +1,11 @@
 # Spyble Changelog
 
+## 0.1.2 (2026-12-18)
+
+### Fixes
+
+* Give Linux packages a unique `spyble` executable, package name, desktop file, icons, metainfo, and AppArmor profile so Spyble installs alongside Sable without file conflicts.
+
 ## 0.1.1 (2026-12-18)
 
 ### Fixes

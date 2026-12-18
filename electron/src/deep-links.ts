@@ -1,5 +1,6 @@
 // Keep callback schemes aligned with the builder configs and nativeRedirectUri.
 export function deepLinkSchemes(identifier: string): string[] {
+  if (identifier.startsWith('com.github.gitseas.spyble')) return ['spyble', 'matrix'];
   return identifier === 'moe.sable.client' || identifier === 'moe.sable.client.sandboxed'
     ? ['moe.sable.app', 'sable', 'matrix']
     : ['moe.sable.next', 'matrix'];

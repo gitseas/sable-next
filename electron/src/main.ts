@@ -100,7 +100,7 @@ let accessibilityPrompted = false;
 const SCHEME = 'sable-app';
 const DEEP_LINK_SCHEMES = deepLinkSchemes(IDENTIFIER);
 const APP_ORIGIN = `${SCHEME}://app`;
-const USER_AGENT = `Sable/${__SABLE_APP_VERSION__}`;
+const USER_AGENT = `Spyble/${__SABLE_APP_VERSION__}`;
 
 // Call libraries inspect navigator.userAgent to select Chromium workarounds.
 app.userAgentFallback = `${USER_AGENT} ${app.userAgentFallback}`;
@@ -399,7 +399,7 @@ const PANIC_GRACE_MS = 1000;
 
 function startCore(): UtilityProcess {
   const child = utilityProcess.fork(join(__dirname, 'core-host.cjs'), [], {
-    serviceName: 'Sable Core',
+    serviceName: 'Spyble Core',
     // Explorer launches on Windows have no stdout handle for Chromium to inherit.
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {

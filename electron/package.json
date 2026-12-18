@@ -1,19 +1,19 @@
 {
   "name": "@sable/electron",
-  "productName": "Sable",
+  "productName": "Spyble",
   "version": "0.0.0",
   "private": true,
   "autoUpdate": false,
   "license": "AGPL-3.0-or-later",
-  "description": "Sable, a Matrix client.",
+  "description": "Spyble, a Matrix client with best-effort local message retention.",
   "author": "SableClient",
-  "homepage": "https://sable.moe",
+  "homepage": "https://github.com/gitseas/sable-next",
   "repository": {
     "type": "git",
-    "url": "https://git.sable.moe/SableClient/sable-next.git",
+    "url": "https://github.com/gitseas/sable-next.git",
     "directory": "electron"
   },
-  "desktopName": "moe.sable.client.desktop",
+  "desktopName": "com.github.gitseas.spyble.desktop",
   "type": "module",
   "main": "dist/main.cjs",
   "scripts": {

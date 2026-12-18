@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.github.gitseas.spyble</id>
+
+  <name>Spyble</name>
+  <summary>Matrix client with best-effort local message retention</summary>
+
+  <developer id="com.github.gitseas">
+    <name>gitseas</name>
+  </developer>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+
+  <url type="homepage">https://github.com/gitseas/sable-next</url>
+  <url type="bugtracker">https://github.com/gitseas/sable-next/issues</url>
+  <url type="vcs-browser">https://github.com/gitseas/sable-next</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#b9abfa</color>
+    <color type="primary" scheme_preference="dark">#4b3f8f</color>
+  </branding>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+  </content_rating>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <description>
+    <p>
+      Spyble is a Sable fork for desktop, with end-to-end encrypted messaging,
+      spaces, threads, and voice and video calls.
+    </p>
+    <p>
+      Its opt-in local archive retains deleted message content and edit history
+      while an authorized client is running in the foreground or background.
+      Fully quit or powered-off clients are not covered.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">com.github.gitseas.spyble.desktop</launchable>
+
+  <releases>
+    <release version="0.1.2" date="2026-12-18">
+      <url type="details">https://github.com/gitseas/sable-next/releases/tag/v0.1.2</url>
+    </release>
+    <release version="0.1.1" date="2026-12-18">
+      <url type="details">https://github.com/gitseas/sable-next/releases/tag/v0.1.1</url>
+    </release>
+    <release version="0.1.0" date="2026-12-16">
+      <url type="details">https://github.com/gitseas/sable-next/releases/tag/v0.1.0</url>
+    </release>
+  </releases>
+</component>

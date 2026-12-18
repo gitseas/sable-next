@@ -16,7 +16,7 @@ if (sandboxed && process.platform !== 'darwin') {
 }
 const stable = process.env.SABLE_BUILD_FLAVOR === 'stable';
 let config = stable ? 'electron-builder.stable.yml' : 'electron-builder.nightly.yml';
-let identifier = stable ? 'moe.sable.client' : 'moe.sable.next.nightly';
+let identifier = stable ? 'com.github.gitseas.spyble' : 'moe.sable.next.nightly';
 if (sandboxed) {
   config = 'electron-builder.sandboxed.yml';
   identifier = 'moe.sable.client.sandboxed';

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Spyble
+Comment=Chat over the Matrix network
+Exec=spyble %U
+Icon=com.github.gitseas.spyble
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=Matrix;
+StartupWMClass=com.github.gitseas.spyble
+MimeType=x-scheme-handler/matrix;x-scheme-handler/spyble;
